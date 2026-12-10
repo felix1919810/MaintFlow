@@ -2,7 +2,17 @@
 
 设备点检与维修协同业务核对助手。围绕海岳机电合成案例，整理业务发现、六角色访谈、现状流程、需求、方案、评估及交付记录。
 
-## 新增MVP与本次课程表（2026-11-26）
+## 12月10日测试整改（MVP 0.3）
+
+- [八方面测试安排、本人用例与两份Word模板生成器](docs/testing/README.md)：每份16条计划，截图与实际结果待本人填写。
+- [架构与模型调用边界](docs/testing/architecture.md)：新增本地Ollama只读问答，失败明确提示，调用ID便于对照日志；未取得真实模型调用证据。
+- [自动化辅助验证](docs/testing/automation-2026-12-10.md)：14项通过；修复损坏存储校验与500条容量边界。AI执行的测试不充作本人自测/同学互测。
+- 部署地址：目前没有已验证的公网地址；下方127.0.0.1仅用于本机运行，不满足公网部署验收。
+- 依赖：MVP需Node.js 22+，无npm依赖；可选AI需本机Ollama及自备模型；可选Word工具需Python与python-docx。
+- 测试：`node --test mvp/core.test.mjs mvp/assistant.test.mjs`；启动：`node mvp/server.mjs`；实模另见测试安排。
+- 已知局限：演示身份非鉴权、单浏览器存储、合成来源、无生产接口；模型效果和真人审核未完成。
+
+## 新增MVP与本次课程表（2026-11-26历史）
 
 - [可运行点检交接MVP及演示步骤](mvp/README.md)：`node mvp/server.mjs`，打开 http://127.0.0.1:4181。
 - [项目一页纸](docs/course/项目一页纸.csv)
