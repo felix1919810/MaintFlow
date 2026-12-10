@@ -19,6 +19,7 @@ export function assess(input,sources,now){
  return {source:source?{id:source.id,device:source.device,version:source.version,at:source.at,excerpt:source.excerpt}:null,reasons};
 }
 export function createTask(input,existing,sources,now=new Date().toISOString()){
+ if(existing.length>=500)throw Error('演示最多保存500条，请先导出并重置');
  const id=txt(input.id,'业务编号',60);if(!/^[A-Za-z0-9_-]+$/.test(id))throw Error('业务编号仅允许字母、数字、短横线和下划线');
  if(existing.some(t=>t.id===id))throw Error('业务编号已存在，不重复创建');
  const actor=user(input.actor),device=txt(input.device,'设备编号',40),symptom=txt(input.symptom,'点检描述',500);
@@ -56,6 +57,16 @@ export function transition(task,action,actor,payload={},sources=[],now=new Date(
  t.audit.push(stamp(actor,action,detail,now));return t;
 }
 export function validateState(s){
- if(!s||s.schema!==1||!Array.isArray(s.tasks)||s.tasks.length>500||!Array.isArray(s.sources))throw Error('本地数据格式无效，请先导出原存储或清空演示数据');
- const ids=new Set();for(const t of s.tasks){if(!t||typeof t.id!=='string'||ids.has(t.id)||!STATES.includes(t.status)||!Array.isArray(t.audit))throw Error('本地任务数据损坏');ids.add(t.id);}return s;
+ const broken=()=>{throw Error('本地任务数据损坏，请先备份原存储并重置演示数据');};
+ if(!s||s.schema!==1||!Array.isArray(s.tasks)||s.tasks.length>500||!Array.isArray(s.sources)||s.sources.length>20)throw Error('本地数据格式无效，请先导出原存储或清空演示数据');
+ const text=(v,max)=>typeof v==='string'&&v.length<=max;
+ const date=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+ const source=v=>v&&text(v.id,100)&&text(v.device,40)&&text(v.version,100)&&text(v.excerpt,4000)&&date(v.at);
+ if(s.sources.some(v=>!source(v)))broken();
+ const ids=new Set();for(const t of s.tasks){
+  if(!t||!text(t.id,60)||!t.id||ids.has(t.id)||!STATES.includes(t.status)||!['M-01','M-02'].includes(t.device)||!text(t.originalSymptom,500)||!text(t.symptom,500)||!Object.hasOwn(USERS,t.author)||!date(t.createdAt)||!Array.isArray(t.reviewReasons)||t.reviewReasons.some(v=>!text(v,1000))||!text(t.reviewNote,1000)||!text(t.handoffNote,1000)||!(t.recipient===null||Object.hasOwn(USERS,t.recipient))||!(t.source===null||source(t.source))||!Array.isArray(t.audit)||!t.audit.length||t.audit.some(a=>!a||!Object.hasOwn(USERS,a.actor)||!text(a.action,100)||!text(a.detail,4000)||!date(a.at)))broken();
+  if(['待接手','处理中','已闭环'].includes(t.status)&&t.recipient===null)broken();
+  if(t.status==='已闭环'&&(!t.closure||!date(t.closure.repairedAt)||!date(t.closure.stableAt)||!text(t.closure.note,1000)||!text(t.closure.signer,80)||t.closure.safetyConfirmed!==true))broken();
+  ids.add(t.id);
+ }return s;
 }
